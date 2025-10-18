@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:16
+    container_name: SFdb
+    environment:
+      POSTGRES_DB: SecureForum
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  # backend:
+  #   build: ./backend
+  #   container_name: SFbackend
+  #   command: python manage.py runserver 0.0.0.0:8000
+  #   environment:
+  #     - DEBUG=1
+  #     - DATABASE_URL=postgres://postgres:postgres@db:5432/SecureForum
+  #   ports:
+  #     - "8000:8000"
+  #   depends_on:
+  #     - db
+  #   develop:
+  #     watch:
+  #       - path: ./backend/requirements.txt
+  #         action: rebuild
+  #       - path: ./backend
+  #         target: /app
+  #         action: sync
+
+  frontend-dev:
+    build:
+      # Stay in build stage to keep dev dependencies & npm
+      context: ./frontend
+      target: build
+    container_name: SFfrontend
+    ports:
+      # Forward dev env 
+      - "5173:5173"
+    develop:
+      watch:
+        - path: ./frontend/package.json
+          action: rebuild
+        - path: ./frontend
+          target: /app
+          action: sync
+    # Run dev env instead of production (Dockerfile default)
+    command: npm run dev -- --host 0.0.0.0
+
+volumes:
+  db_data:
+
