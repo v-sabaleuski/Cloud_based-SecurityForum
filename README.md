@@ -18,7 +18,8 @@ A simple yet fully functional web application (forum-style), created for learnin
 
 The diagram below shows the general application architecture, data flow, and main system components.
 
-![Web_app_mindmap](https://github.com/user-attachments/assets/e5bb4629-6227-41f1-aaf1-e5a2ffb650ef)
+![Web_app_mindmap](https://github.com/user-attachments/assets/1ca50a3e-46da-4347-90d3-21b4ce107536)
+
 
 
 
@@ -30,7 +31,7 @@ The project is flexible, but the proposed technology stack includes:
 
 | Category | Technology | Description |
 | :--- | :--- | :--- |
-| 🖥️ **Backend** | `Flask` / `Express.js` | The application's core, handling business logic and API |
+| 🖥️ **Backend** | `Django` / `Express.js` | The application's core, handling business logic and API |
 | 🎨 **Frontend** | `HTML + Bootstrap` lub `React` | User interface (simple (Bootstrap) or reactive (React)) |
 | 🗃️ **Database** | `PostgreSQL` | `PostgreSQL` for production|
 | ☁️ **Cloud** | `AWS` | Platform for hosting the application |
