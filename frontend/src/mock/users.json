@@ -1,0 +1,54 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "password": "admin123",
+      "name": "Admin User",
+      "email": "admin@secureforum.com",
+      "avatar": null,
+      "role": "admin",
+      "joinDate": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 2,
+      "username": "moderator",
+      "password": "mod123",
+      "name": "Moderator",
+      "email": "mod@secureforum.com",
+      "avatar": null,
+      "role": "moderator",
+      "joinDate": "2024-01-15T00:00:00.000Z"
+    },
+    {
+      "id": 3,
+      "username": "john_doe",
+      "password": "user123",
+      "name": "John Doe",
+      "email": "john@example.com",
+      "avatar": null,
+      "role": "user",
+      "joinDate": "2024-02-01T00:00:00.000Z"
+    },
+    {
+      "id": 4,
+      "username": "securityguru",
+      "password": "secure456",
+      "name": "SecurityGuru",
+      "email": "security@example.com",
+      "avatar": null,
+      "role": "user",
+      "joinDate": "2024-02-10T00:00:00.000Z"
+    },
+    {
+      "id": 5,
+      "username": "deventhusiast",
+      "password": "dev789",
+      "name": "DevEnthusiast",
+      "email": "dev@example.com",
+      "avatar": null,
+      "role": "user",
+      "joinDate": "2024-03-01T00:00:00.000Z"
+    }
+  ]
+}
