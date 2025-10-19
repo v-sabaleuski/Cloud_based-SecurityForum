@@ -3,6 +3,7 @@ import { rootRoute } from './__root.jsx';
 import Index from './index.jsx';
 import Login from './login.jsx';
 import PostDetails from './post.$postId.jsx';
+import User from './user.$userId.jsx';
 
 const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -22,5 +23,11 @@ const postRoute = createRoute({
     component: PostDetails,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, loginRoute, postRoute]);
+const userRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/user/$userId',
+    component: User,
+});
+
+const routeTree = rootRoute.addChildren([indexRoute, loginRoute, postRoute, userRoute]);
 export default routeTree;

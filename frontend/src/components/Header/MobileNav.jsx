@@ -1,5 +1,5 @@
 import { useState, useContext, useEffect } from 'react';
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { styled } from '@mui/material/styles';
 import {
   Box,
@@ -59,9 +59,18 @@ const MobileNav = () => {
   const { mode, toggleMode } = useContext(ThemeModeContext);
   const { currentUser, isLoggedIn } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+  const searchParams = useSearch({ strict: false });
+
+  const [searchValue, setSearchValue] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [bottomNavValue, setBottomNavValue] = useState(0);
   const [anchorEl, setAnchorEl] = useState(null);
+
+  // Sync search value with URL query param
+  useEffect(() => {
+    setSearchValue(searchParams.q || '');
+  }, [searchParams.q]);
 
   // Sync bottom nav with current route
   useEffect(() => {
@@ -72,6 +81,25 @@ const MobileNav = () => {
     }
     // Add more routes as needed
   }, [location.pathname, isLoggedIn]);
+
+  const handleSearchChange = (event) => {
+    setSearchValue(event.target.value);
+  };
+
+  const handleSearchKeyPress = (event) => {
+    if (event.key === 'Enter') {
+      handleSearchSubmit();
+    }
+  };
+
+  const handleSearchSubmit = () => {
+    const trimmedValue = searchValue.trim();
+    navigate({
+      to: '/',
+      search: trimmedValue ? { q: trimmedValue } : {},
+    });
+    setMobileSearchOpen(false);
+  };
 
   const handleUserMenuOpen = (event) => {
     event.stopPropagation(); // Prevent BottomNavigation from handling this
@@ -117,6 +145,9 @@ const MobileNav = () => {
           variant="outlined"
           fullWidth
           autoFocus
+          value={searchValue}
+          onChange={handleSearchChange}
+          onKeyPress={handleSearchKeyPress}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">

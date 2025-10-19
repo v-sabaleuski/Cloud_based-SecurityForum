@@ -86,17 +86,6 @@ const Post = ({ title, content, posterName, posterAvatar, posterRole, date, comm
     <StyledPost elevation={2} onClick={onClick} isPinned={isPinned}>
       {/* Pinned badge - shown above on mobile */}
       <MobileHeader>
-        {isPinned && (
-          <Box sx={{ display: { xs: 'flex', sm: 'none' }}}>
-            <Chip
-              icon={<MaterialSymbol sx={{ fontSize: '18px !important' }}>push_pin</MaterialSymbol>}
-              label="Pinned"
-              size="small"
-              color="primary"
-              sx={{ height: 24 }}
-            />
-          </Box>
-        )}
         <Box
           sx={{
             display: { xs: 'flex', sm: 'none' },
@@ -114,6 +103,17 @@ const Post = ({ title, content, posterName, posterAvatar, posterRole, date, comm
           </Typography>
           <RoleBadge role={posterRole} />
         </Box>
+        {isPinned && (
+          <Box sx={{ display: { xs: 'flex', sm: 'none' }}}>
+            <Chip
+              icon={<MaterialSymbol sx={{ fontSize: '18px !important' }}>push_pin</MaterialSymbol>}
+              label="Pinned"
+              size="small"
+              color="primary"
+              sx={{ height: 24 }}
+            />
+          </Box>
+        )}
       </MobileHeader>
       
       {/* Title with pinned indicator (desktop only) */}

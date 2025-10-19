@@ -1,5 +1,5 @@
-import { useState, useContext } from 'react';
-import { Link } from '@tanstack/react-router';
+import { useState, useContext, useEffect } from 'react';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { styled } from '@mui/material/styles';
 import { Box, Button, TextField, InputAdornment, IconButton, Tooltip } from '@mui/material';
 import MaterialSymbol from '../MaterialSymbol';
@@ -53,8 +53,35 @@ const AvatarButton = styled(IconButton)({
 const DesktopNav = () => {
   const { mode, toggleMode } = useContext(ThemeModeContext);
   const { currentUser, isLoggedIn } = useAuth();
+  const navigate = useNavigate();
+  const searchParams = useSearch({ strict: false });
+
+  const [searchValue, setSearchValue] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
+
+  // Sync search value with URL query param
+  useEffect(() => {
+    setSearchValue(searchParams.q || '');
+  }, [searchParams.q]);
+
+  const handleSearchChange = (event) => {
+    setSearchValue(event.target.value);
+  };
+
+  const handleSearchKeyPress = (event) => {
+    if (event.key === 'Enter') {
+      handleSearchSubmit();
+    }
+  };
+
+  const handleSearchSubmit = () => {
+    const trimmedValue = searchValue.trim();
+    navigate({
+      to: '/',
+      search: trimmedValue ? { q: trimmedValue } : {},
+    });
+  };
 
   const handleUserMenuOpen = (event) => {
     setAnchorEl(event.currentTarget);
@@ -83,6 +110,9 @@ const DesktopNav = () => {
           placeholder="Search..."
           variant="outlined"
           size="small"
+          value={searchValue}
+          onChange={handleSearchChange}
+          onKeyPress={handleSearchKeyPress}
           focused={searchFocused}
           onFocus={() => setSearchFocused(true)}
           onBlur={() => setSearchFocused(false)}
