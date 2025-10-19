@@ -1,36 +1,18 @@
 import { useState, useContext, useEffect } from 'react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { styled } from '@mui/material/styles';
-import { Box, Button, TextField, InputAdornment, IconButton, Tooltip } from '@mui/material';
+import { Button, InputAdornment, IconButton, Tooltip } from '@mui/material';
 import MaterialSymbol from '../MaterialSymbol';
 import Identicon from '../Identicon';
+import SearchField from '../SearchField';
+import { FlexRow, Spacer } from '../shared/StyledComponents';
 import { ThemeModeContext } from '../../routes/__root';
 import { useAuth } from '../../context/AuthContext';
 import UserMenu from './UserMenu';
 
-const NavContainer = styled(Box)({
-  display: 'flex',
-  gap: 8,
-  alignItems: 'center',
+const NavContainer = styled(FlexRow)({
   flexGrow: 1,
 });
-
-const Spacer = styled(Box)({
-  flexGrow: 1,
-});
-
-const SearchField = styled(TextField, {
-  shouldForwardProp: (prop) => prop !== 'focused',
-})(({ theme, focused }) => ({
-  width: focused ? 400 : 250,
-  transition: 'width 0.3s ease',
-  '& .MuiOutlinedInput-root': {
-    backgroundColor: theme.palette.background.default,
-    '&:hover fieldset': {
-      borderColor: theme.palette.primary.main,
-    },
-  },
-}));
 
 const NavButton = styled(Button)(({ theme }) => ({
   minWidth: 'auto',
@@ -114,6 +96,9 @@ const DesktopNav = () => {
           onChange={handleSearchChange}
           onKeyPress={handleSearchKeyPress}
           focused={searchFocused}
+          expandOnFocus={true}
+          width={250}
+          expandedWidth={400}
           onFocus={() => setSearchFocused(true)}
           onBlur={() => setSearchFocused(false)}
           InputProps={{

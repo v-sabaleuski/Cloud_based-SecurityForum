@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import Identicon from '../components/Identicon';
 import Post from '../components/Post';
 import RoleBadge from '../components/RoleBadge';
+import { filterAndSortByDate } from '../utils/dataUtils';
 import postsData from '../mock/posts.json';
 import usersData from '../mock/users.json';
 
@@ -17,10 +18,13 @@ const UserMeta = styled(Paper)(({ theme }) => ({
 }));
 
 const getUserPosts = (userId) => {
-  return postsData.posts
-    .filter((post) => post.authorId === parseInt(userId))
-    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-}
+  return filterAndSortByDate(
+    postsData.posts,
+    { authorId: parseInt(userId) },
+    'createdAt',
+    'asc'
+  );
+};
 
 const User = () => {
   // TODO: Special case for @me

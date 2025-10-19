@@ -2,10 +2,8 @@ import { useState, useContext, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { styled } from '@mui/material/styles';
 import {
-  Box,
   IconButton,
   Drawer,
-  TextField,
   InputAdornment,
   Tooltip,
   BottomNavigation,
@@ -13,25 +11,18 @@ import {
 } from '@mui/material';
 import MaterialSymbol from '../MaterialSymbol';
 import Identicon from '../Identicon';
+import SearchField from '../SearchField';
+import { FlexRow } from '../shared/StyledComponents';
 import { ThemeModeContext } from '../../routes/__root';
 import { useAuth } from '../../context/AuthContext';
 import UserMenu from './UserMenu';
 
-const MobileControls = styled(Box)({
-  display: 'flex',
-  gap: 8,
-});
+const MobileControls = styled(FlexRow)({});
 
 const SearchDrawer = styled(Drawer)(({ theme }) => ({
   '& .MuiDrawer-paper': {
     backgroundColor: theme.palette.background.paper,
     padding: theme.spacing(2),
-  },
-}));
-
-const SearchField = styled(TextField)(({ theme }) => ({
-  '& .MuiOutlinedInput-root': {
-    backgroundColor: theme.palette.background.default,
   },
 }));
 
