@@ -15,6 +15,11 @@ const StyledChip = styled(Chip)(({ theme, role }) => {
           backgroundColor: theme.palette.success.main,
           color: '#FFFFFF',
         };
+        case 'author':
+        return {
+          backgroundColor: theme.palette.primary.main,
+          color: '#FFFFFF',
+        };
       default:
         return {};
     }

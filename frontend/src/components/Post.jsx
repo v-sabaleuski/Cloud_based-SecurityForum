@@ -22,7 +22,9 @@ const StyledPost = styled(Paper)(({ theme, isPinned }) => ({
 
 const PostHeader = styled(Box)(({ theme }) => ({
   display: 'flex',
+  justifyContent: 'space-between',
   alignItems: 'center',
+  width: '100%',
   gap: theme.spacing(1.5),
 }));
 
@@ -54,6 +56,15 @@ const ContentPreview = styled(Box)(({ theme }) => ({
     background: `linear-gradient(to bottom, transparent, ${theme.palette.background.gradientTarget})`,
     },
 }));
+
+const MobileHeader = styled(Box)(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing(1),
+    mb: theme.spacing(1),
+}));
+
 const Post = ({ title, content, posterName, posterAvatar, posterRole, date, commentCount, isPinned, onClick }) => {
 
   const formatDate = (dateString) => {
@@ -74,18 +85,37 @@ const Post = ({ title, content, posterName, posterAvatar, posterRole, date, comm
   return (
     <StyledPost elevation={2} onClick={onClick} isPinned={isPinned}>
       {/* Pinned badge - shown above on mobile */}
-      {isPinned && (
-        <Box sx={{ display: { xs: 'block', sm: 'none' }, mb: 1 }}>
-          <Chip
-            icon={<MaterialSymbol sx={{ fontSize: '18px !important' }}>push_pin</MaterialSymbol>}
-            label="Pinned"
-            size="small"
-            color="primary"
-            sx={{ height: 24 }}
+      <MobileHeader>
+        {isPinned && (
+          <Box sx={{ display: { xs: 'flex', sm: 'none' }}}>
+            <Chip
+              icon={<MaterialSymbol sx={{ fontSize: '18px !important' }}>push_pin</MaterialSymbol>}
+              label="Pinned"
+              size="small"
+              color="primary"
+              sx={{ height: 24 }}
+            />
+          </Box>
+        )}
+        <Box
+          sx={{
+            display: { xs: 'flex', sm: 'none' },
+            alignItems: 'center',
+            gap: 1,
+          }}>
+          <Identicon
+            value={posterName}
+            src={posterAvatar}
+            alt={posterName}
+            size={24}
           />
+          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+            {posterName}
+          </Typography>
+          <RoleBadge role={posterRole} />
         </Box>
-      )}
-
+      </MobileHeader>
+      
       {/* Title with pinned indicator (desktop only) */}
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
         <Typography variant="h5" component="h2" sx={{ fontWeight: 600, flex: 1 }}>
@@ -105,6 +135,24 @@ const Post = ({ title, content, posterName, posterAvatar, posterRole, date, comm
           )}
           {title}
         </Typography>
+        <Box
+          sx={{
+            display: { xs: 'none', sm: 'flex' },
+            alignItems: 'center',
+            gap: 1,
+            mt: '4px',
+          }}>
+          <Identicon
+            value={posterName}
+            src={posterAvatar}
+            alt={posterName}
+            size={24}
+          />
+          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+            {posterName}
+          </Typography>
+          <RoleBadge role={posterRole} />
+        </Box>
       </Box>
 
       {/* Content Preview */}
@@ -116,23 +164,9 @@ const Post = ({ title, content, posterName, posterAvatar, posterRole, date, comm
 
       {/* Footer: Poster info and stats */}
       <PostFooter>
-        <PostHeader>
-          <Identicon
-            value={posterName}
-            src={posterAvatar}
-            alt={posterName}
-            size={24}
-          />
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-            {posterName}
-          </Typography>
-          <RoleBadge role={posterRole} />
-        </PostHeader>
-
         <Typography variant="body2">
           {formatDate(date)}
         </Typography>
-
         <CommentCount>
           <MaterialSymbol sx={{ fontSize: '18px' }}>comment</MaterialSymbol>
           <Typography variant="body2">{commentCount}</Typography>
