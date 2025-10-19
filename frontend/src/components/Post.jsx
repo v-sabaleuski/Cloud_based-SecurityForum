@@ -3,6 +3,7 @@ import { Paper, Typography, Box, Chip, useTheme } from '@mui/material';
 import MaterialSymbol from './MaterialSymbol';
 import RoleBadge from './RoleBadge';
 import Identicon from './Identicon';
+import MarkdownContent from './MarkdownContent';
 
 const StyledPost = styled(Paper)(({ theme, isPinned }) => ({
   padding: theme.spacing(3),
@@ -108,9 +109,9 @@ const Post = ({ title, content, posterName, posterAvatar, posterRole, date, comm
 
       {/* Content Preview */}
       <ContentPreview>
-        <Typography variant="body1" color="text.secondary">
-          {content}
-        </Typography>
+        <Box sx={{ color: 'text.secondary' }}>
+          <MarkdownContent>{content}</MarkdownContent>
+        </Box>
       </ContentPreview>
 
       {/* Footer: Poster info and stats */}
