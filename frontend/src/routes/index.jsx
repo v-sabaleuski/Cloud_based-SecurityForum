@@ -1,11 +1,13 @@
+import { useNavigate } from '@tanstack/react-router';
 import { Box, Container } from '@mui/material';
 import Post from '../components/Post';
 import postsData from '../mock/posts.json';
 
 const Index = () => {
+  const navigate = useNavigate();
+
   const handlePostClick = (postId) => {
-    console.log('Post clicked:', postId);
-    // TODO: Navigate to post detail page
+    navigate({ to: `/post/${postId}` });
   };
 
   // Sort posts: pinned first, then by date

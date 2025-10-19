@@ -48,6 +48,11 @@ const RoleBadge = ({ role }) => {
           label: 'MOD',
           icon: 'verified',
         };
+       case 'author':
+        return {
+          label: 'AUTHOR',
+          icon: 'edit',
+        };
       default:
         return null;
     }
