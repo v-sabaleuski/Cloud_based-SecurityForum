@@ -1,6 +1,8 @@
 import { createContext, useState, useContext, useEffect } from 'react';
 import usersData from '../mock/users.json';
 
+
+// Mock authentication context
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
