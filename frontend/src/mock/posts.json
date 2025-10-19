@@ -19,6 +19,24 @@
       "isLocked": false
     },
     {
+      "id": 8,
+      "title": "Weekly Challenge: Build a Markdown Parser",
+      "content": "This week's coding challenge: Build a basic Markdown parser!\n\n**Requirements:**\n- Parse headers (# ## ###)\n- Bold and italic text\n- Links and images\n- Code blocks\n- Lists (ordered and unordered)\n\n**Bonus Points:**\n- Syntax highlighting for code blocks\n- Table support\n- Custom extensions\n\n**Rules:**\n- Any language/framework\n- No using existing markdown libraries (the point is to learn!)\n- Share your solution by Friday\n\nGood luck! Can't wait to see your implementations.",
+      "authorId": 2,
+      "authorName": "Moderator",
+      "authorAvatar": null,
+      "authorRole": "moderator",
+      "categoryId": 7,
+      "categoryName": "Challenges",
+      "createdAt": "2025-01-20T09:00:00.000Z",
+      "updatedAt": "2025-01-20T09:00:00.000Z",
+      "viewCount": 756,
+      "commentCount": 19,
+      "upvotes": 67,
+      "isPinned": true,
+      "isLocked": false
+    },
+    {
       "id": 2,
       "title": "How to Create Your First Post",
       "content": "Creating posts is easy! Simply click on the 'New Post' button located in the top right corner of any category page.\n\n**Formatting Tips:**\n- Use markdown for text formatting\n- Add code snippets with proper syntax highlighting\n- Include images by uploading or using URLs\n- Use headers to organize your content\n\n**Best Practices:**\n1. Choose the appropriate category for your post\n2. Write a clear and descriptive title\n3. Be respectful to other members\n4. Follow our community guidelines\n5. Proofread before posting\n\nMake sure to follow our community guidelines and be respectful to other members. We look forward to seeing your contributions!",
@@ -124,24 +142,6 @@
       "commentCount": 27,
       "upvotes": 98,
       "isPinned": false,
-      "isLocked": false
-    },
-    {
-      "id": 8,
-      "title": "Weekly Challenge: Build a Markdown Parser",
-      "content": "This week's coding challenge: Build a basic Markdown parser!\n\n**Requirements:**\n- Parse headers (# ## ###)\n- Bold and italic text\n- Links and images\n- Code blocks\n- Lists (ordered and unordered)\n\n**Bonus Points:**\n- Syntax highlighting for code blocks\n- Table support\n- Custom extensions\n\n**Rules:**\n- Any language/framework\n- No using existing markdown libraries (the point is to learn!)\n- Share your solution by Friday\n\nGood luck! Can't wait to see your implementations.",
-      "authorId": 2,
-      "authorName": "Moderator",
-      "authorAvatar": null,
-      "authorRole": "moderator",
-      "categoryId": 7,
-      "categoryName": "Challenges",
-      "createdAt": "2025-01-20T09:00:00.000Z",
-      "updatedAt": "2025-01-20T09:00:00.000Z",
-      "viewCount": 756,
-      "commentCount": 19,
-      "upvotes": 67,
-      "isPinned": true,
       "isLocked": false
     }
   ],
