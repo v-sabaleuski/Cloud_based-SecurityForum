@@ -1,16 +1,30 @@
-from django.urls import path
-from . import views
+"""
+URL configuration for forum project.
 
-
-app_name = 'forum'
+The `urlpatterns` list routes URLs to views. For more information please see:
+    https://docs.djangoproject.com/en/5.2/topics/http/urls/
+Examples:
+Function views
+    1. Add an import:  from my_app import views
+    2. Add a URL to urlpatterns:  path('', views.home, name='home')
+Class-based views
+    1. Add an import:  from other_app.views import Home
+    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
+Including another URLconf
+    1. Import the include() function: from django.urls import include, path
+    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+"""
+from django.contrib import admin
+from django.urls import path, include
+from django.contrib.auth.views import LogoutView
 
 urlpatterns = [
-    path('', views.index, name='index'),
-    path('post/<int:pk>/', views.post_detail, name='post_detail'),
-    path('post/new/', views.create_post, name='create_post'),
-    path('post/<int:pk>/comment/', views.add_comment, name='add_comment'),
-    path('post/<int:pk>/like/', views.toggle_like, name='toggle_like'),
-    path('post/<int:pk>/like_ajax/', views.like_ajax, name='like_ajax'),
-    path('post/<int:pk>/detele', views.delete_post, name='delete_post'),
-    path('post/<int:pk>/update/', views.update_post, name='update_post'),
+    path('admin/', admin.site.urls),
+    path('', include('forum_main.urls', namespace='forum')),
+    path('accounts/', include('django.contrib.auth.urls')),
+    path(
+        'accounts/logout/',
+        LogoutView.as_view(next_page='/accounts/login/'),  # redirect to login after logout
+        name='logout'
+    ),
 ]
