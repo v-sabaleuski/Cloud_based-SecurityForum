@@ -1,0 +1,52 @@
+{% extends 'forum/base.html' %}
+{% block content %}
+<article>
+  <h2>{{ post.title }}</h2>
+  <p>{{ post.body|linebreaks }}</p>
+  <p><small>Autor: {{ post.author }} • {{ post.created_at }}</small></p>
+
+  {% if post.author == user %}
+      <a href= "{% url 'forum:update_post' post.pk %}">Edytuj</a>
+      <a href="{% url 'forum:delete_post' post.pk %}">Usuń post</a>
+  {% endif %}
+
+ <form action="{% url 'forum:toggle_like' post.pk %}" method="post" style="display:inline">
+    {% csrf_token %}
+    {% if user.is_authenticated %}
+        <button type="submit">
+            {% if liked %}
+                Unlike
+            {% else %}
+                Like
+            {% endif %}
+        </button>
+    {% endif %}
+</form>
+
+
+    </button>
+  </form>
+  <span>Likes: {{ post.like_count }}</span>
+</article>
+
+<section>
+  <h3>Komentarze</h3>
+  <ul>
+    {% for c in post.comments.all %}
+      <li>{{ c.author }}: {{ c.body }} <small>{{ c.created_at }}</small></li>
+    {% empty %}
+      <li>Brak komentarzy</li>
+    {% endfor %}
+  </ul>
+
+  {% if user.is_authenticated %}
+  <form action="{% url 'forum:add_comment' post.pk %}" method="post">
+    {% csrf_token %}
+    {{ comment_form.as_p }}
+    <button type="submit">Dodaj komentarz</button>
+  </form>
+  {% else %}
+    <p><a href="{% url 'login' %}?next={{ request.path }}">Zaloguj</a> aby dodać komentarz.</p>
+  {% endif %}
+</section>
+{% endblock %}

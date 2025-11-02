@@ -1,0 +1,12 @@
+{% extends "forum/base.html" %}
+
+{% block content %}
+<h2>Edytuj post</h2>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Zapisz zmiany</button>
+    <a href="{% url 'forum:post_detail' post.pk %}">Anuluj</a>
+</form>
+{% endblock %}
