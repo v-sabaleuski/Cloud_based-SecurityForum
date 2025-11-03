@@ -16,127 +16,36 @@ import MaterialSymbol from '../components/MaterialSymbol';
 import RoleBadge from '../components/RoleBadge';
 import Identicon from '../components/Identicon';
 import MarkdownContent from '../components/MarkdownContent';
+import { formatDate } from '../utils/dateUtils';
+import { filterAndSortByDate } from '../utils/dataUtils';
+import { FlexRow, MetaRow, BorderedPaper } from '../components/shared/StyledComponents';
 import postsData from '../mock/posts.json';
 import commentsData from '../mock/comments.json';
+import { ThreadHeader, ThreadTitle } from '../components/Thread';
+import { PageContainer, BackButton } from '../components/shared/StyledComponents';
+import { TimelineContainer, TimelineItem, TimelineIcon } from '../components/Timeline';
 
-const PageContainer = styled(Container)(({ theme }) => ({
-  paddingTop: theme.spacing(3),
-  paddingBottom: theme.spacing(3),
-}));
-
-const ThreadHeader = styled(Box)(({ theme }) => ({
-  marginBottom: theme.spacing(4),
-}));
-
-const ThreadTitle = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'flex-start',
-  gap: theme.spacing(1.5),
-  marginBottom: theme.spacing(1),
-}));
-
-const ThreadMeta = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-  color: theme.palette.text.secondary,
-  fontSize: '0.875rem',
-  flexWrap: 'wrap',
-}));
-
-const BackButton = styled(IconButton)(({ theme }) => ({
-  marginBottom: theme.spacing(2),
-}));
-
-const TimelineContainer = styled(Box)(({ theme }) => ({
-  position: 'relative',
-  paddingLeft: theme.spacing(6),
-  [theme.breakpoints.down('sm')]: {
-    paddingLeft: theme.spacing(4),
-  },
-}));
-
-const TimelineItem = styled(Box)(({ theme }) => ({
-  position: 'relative',
-  paddingBottom: theme.spacing(3),
-  '&::before': {
-    content: '""',
-    position: 'absolute',
-    left: -33,
-    top: 40,
-    bottom: -12,
-    width: 2,
-    backgroundColor: theme.palette.divider,
-    [theme.breakpoints.down('sm')]: {
-      left: -25,
-    },
-  },
-  '&:last-child::before': {
-    display: 'none',
-  },
-}));
-
-const TimelineIcon = styled(Box)(({ theme }) => ({
-  position: 'absolute',
-  left: -44,
-  top: 8,
-  width: 24,
-  height: 24,
-  borderRadius: '50%',
-  backgroundColor: theme.palette.background.paper,
-  border: `2px solid ${theme.palette.divider}`,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 1,
-  [theme.breakpoints.down('sm')]: {
-    left: -36,
-    width: 22,
-    height: 22,
-  },
-}));
-
-const CommentBubble = styled(Paper)(({ theme }) => ({
+const CommentBubble = styled(BorderedPaper)(({ theme }) => ({
   padding: theme.spacing(2),
-  backgroundColor: theme.palette.background.paper,
-  border: `1px solid ${theme.palette.divider}`,
-  borderRadius: theme.shape.borderRadius,
   position: 'relative',
 }));
 
-const PostBubble = styled(Paper)(({ theme, isPinned }) => ({
+const PostBubble = styled(BorderedPaper)(({ theme, isPinned }) => ({
   padding: theme.spacing(3),
-  backgroundColor: theme.palette.background.paper,
   border: isPinned
     ? `2px solid ${theme.palette.primary.main}`
     : `1px solid ${theme.palette.divider}`,
-  borderRadius: theme.shape.borderRadius,
   position: 'relative',
 }));
 
-const CommentHeader = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
+const CommentHeader = styled(FlexRow)(({ theme }) => ({
   marginBottom: theme.spacing(1.5),
   flexWrap: 'wrap',
 }));
 
-const PostHeader = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
+const PostHeader = styled(FlexRow)(({ theme }) => ({
   marginBottom: theme.spacing(2),
   flexWrap: 'wrap',
-}));
-
-const CommentMeta = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-  color: theme.palette.text.secondary,
-  fontSize: '0.875rem',
-  marginTop: theme.spacing(1),
 }));
 
 const ReplyButton = styled(Button)(({ theme }) => ({
@@ -156,31 +65,22 @@ const NewCommentSection = styled(Box)(({ theme }) => ({
   marginTop: theme.spacing(2),
 }));
 
-const formatDate = (dateString) => {
-  const postDate = new Date(dateString);
-  const now = new Date();
-  const diffMs = now - postDate;
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 1) return 'just now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return postDate.toLocaleDateString();
-};
-
 const getPostComments = (postId) => {
-  return commentsData.comments
-    .filter(comment => comment.postId === postId && comment.parentCommentId === null)
-    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  return filterAndSortByDate(
+    commentsData.comments,
+    { postId: postId, parentCommentId: null },
+    'createdAt',
+    'asc'
+  );
 };
 
 const getCommentReplies = (commentId) => {
-  return commentsData.comments
-    .filter(comment => comment.parentCommentId === commentId)
-    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  return filterAndSortByDate(
+    commentsData.comments,
+    { parentCommentId: commentId },
+    'createdAt',
+    'asc'
+  );
 };
 
 const TimelineComment = ({ comment, originalPost, onReply, isReply = false }) => {
@@ -222,7 +122,7 @@ const TimelineComment = ({ comment, originalPost, onReply, isReply = false }) =>
           <MarkdownContent>{comment.content}</MarkdownContent>
         </Box>
 
-        <CommentMeta>
+        <MetaRow sx={{ marginTop: 1 }}>
           <ReplyButton
             size="small"
             startIcon={<MaterialSymbol sx={{ fontSize: '16px !important' }}>reply</MaterialSymbol>}
@@ -230,7 +130,7 @@ const TimelineComment = ({ comment, originalPost, onReply, isReply = false }) =>
           >
             Reply
           </ReplyButton>
-        </CommentMeta>
+        </MetaRow>
 
         {/* Reply Input */}
         {showReply && (
@@ -352,12 +252,12 @@ const PostDetails = () => {
           </Typography>
         </ThreadTitle>
 
-        <ThreadMeta>
+        <MetaRow sx={{ flexWrap: 'wrap' }}>
           <MaterialSymbol sx={{ fontSize: '18px' }}>comment</MaterialSymbol>
           <Typography variant="body2">
             {comments.length + 1} {comments.length + 1 === 1 ? 'message' : 'messages'}
           </Typography>
-        </ThreadMeta>
+        </MetaRow>
       </ThreadHeader>
 
       {/* Timeline */}

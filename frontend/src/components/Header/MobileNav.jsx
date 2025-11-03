@@ -2,10 +2,8 @@ import { useState, useContext, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { styled } from '@mui/material/styles';
 import {
-  Box,
   IconButton,
   Drawer,
-  TextField,
   InputAdornment,
   Tooltip,
   BottomNavigation,
@@ -13,25 +11,18 @@ import {
 } from '@mui/material';
 import MaterialSymbol from '../MaterialSymbol';
 import Identicon from '../Identicon';
+import SearchField from '../SearchField';
+import { FlexRow } from '../shared/StyledComponents';
 import { ThemeModeContext } from '../../routes/__root';
 import { useAuth } from '../../context/AuthContext';
 import UserMenu from './UserMenu';
 
-const MobileControls = styled(Box)({
-  display: 'flex',
-  gap: 8,
-});
+const MobileControls = styled(FlexRow)({});
 
 const SearchDrawer = styled(Drawer)(({ theme }) => ({
   '& .MuiDrawer-paper': {
     backgroundColor: theme.palette.background.paper,
     padding: theme.spacing(2),
-  },
-}));
-
-const SearchField = styled(TextField)(({ theme }) => ({
-  '& .MuiOutlinedInput-root': {
-    backgroundColor: theme.palette.background.default,
   },
 }));
 
@@ -66,6 +57,8 @@ const MobileNav = () => {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [bottomNavValue, setBottomNavValue] = useState(0);
   const [anchorEl, setAnchorEl] = useState(null);
+
+  const isOnHomePage = location.pathname === '/';
 
   // Sync search value with URL query param
   useEffect(() => {
@@ -118,6 +111,10 @@ const MobileNav = () => {
     }
   };
 
+  const handleCreatePost = () => {
+    navigate({ to: '/create' });
+  };
+
   return (
     <>
       {/* Mobile Header Controls */}
@@ -165,13 +162,7 @@ const MobileNav = () => {
         showLabels
       >
         {[
-          <NavAction
-            key="home"
-            label="Home"
-            icon={<MaterialSymbol>home</MaterialSymbol>}
-            component={Link}
-            to="/"
-          />,
+          // First button: Notifications
           ...(isLoggedIn
             ? [
                 <NavAction
@@ -179,6 +170,30 @@ const MobileNav = () => {
                   label="Notifications"
                   icon={<MaterialSymbol>notifications</MaterialSymbol>}
                 />,
+              ]
+            : []),
+
+          // Second button: Create Post (when on home) OR Home (when not on home)
+          isOnHomePage ? (
+            <NavAction
+              key="create"
+              label="Create"
+              icon={<MaterialSymbol>add_circle</MaterialSymbol>}
+              onClick={handleCreatePost}
+            />
+          ) : (
+            <NavAction
+              key="home"
+              label="Home"
+              icon={<MaterialSymbol>home</MaterialSymbol>}
+              component={Link}
+              to="/"
+            />
+          ),
+
+          // Third button: Profile (when logged in) OR Login (when not logged in)
+          ...(isLoggedIn
+            ? [
                 <NavAction
                   key="profile"
                   label="Profile"
