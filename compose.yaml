@@ -13,9 +13,9 @@ services:
     build: ./backend
     container_name: SFbackend
     environment:
-      # - APP_DEBUG=1
+      - APP_DEBUG=1
       # - APP_SECRET_KEY=
-      - APP_ALLOWED_HOSTS=*
+      # - APP_ALLOWED_HOSTS=*
       # - DATABASE_URL=postgres://postgres:postgres@db:5432/SecureForum
     ports:
       - "8000:8000"

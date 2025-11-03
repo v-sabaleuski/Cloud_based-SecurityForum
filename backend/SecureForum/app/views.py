@@ -3,7 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from rest_framework.exceptions import PermissionDenied, BadRequest
+from rest_framework.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 
 from .models import Post, Comment, Like, UserProfile
@@ -155,7 +155,10 @@ class UserProfileViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         """Prevent creating multiple profiles"""
         if UserProfile.objects.filter(user=self.request.user).exists():
-            raise BadRequest('Profile already exists')
+            return Response(
+                {'detail': 'Profile already exists.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         serializer.save(user=self.request.user)
     
     def perform_update(self, serializer):
