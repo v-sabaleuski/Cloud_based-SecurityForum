@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
-from .models import Post, Comment, Like
+from .models import Post, Comment, Like, UserProfile
 
 User = get_user_model()
 
@@ -12,6 +12,53 @@ class UserSerializer(serializers.ModelSerializer):
         fields = ['id', 'username', 'email', 'date_joined']
         read_only_fields = ['id', 'date_joined']
 
+
+class UserProfileSerializer(serializers.ModelSerializer):
+    """Serializer for UserProfile model"""
+    user = UserSerializer(read_only=True)
+    avatar = serializers.ImageField(required=False, allow_null=True)
+    avatar_url = serializers.SerializerMethodField(read_only=True)
+    
+    role = serializers.ChoiceField(
+        choices=[('user', 'User'), ('moderator', 'Moderator'), ('admin', 'Admin')],
+        default='user',
+        read_only=True
+    )
+    bio = serializers.CharField(
+        max_length=1000,
+        allow_blank=True,
+        required=False,
+        style={'base_template': 'textarea.html'}
+    )
+    
+    class Meta:
+        model = UserProfile
+        fields = ['id', 'user', 'avatar', 'avatar_url', 'role', 'bio']
+        read_only_fields = ['id', 'user', 'role']
+    
+    def get_avatar_url(self, obj):
+        """Get absolute URL for avatar"""
+        if obj.avatar:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.avatar.url)
+            return obj.avatar.url
+        return None
+    
+    def validate_avatar(self, value):
+        """Validate avatar upload"""
+        if value:
+            max_size = 5 * 1024 * 1024
+            if value.size > max_size:
+                raise serializers.ValidationError("Avatar file size cannot exceed 5MB")
+            
+            allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+            if value.content_type not in allowed_types:
+                raise serializers.ValidationError(
+                    "Only JPEG, PNG, GIF, and WebP images are allowed"
+                )
+        
+        return value
 
 class CommentSerializer(serializers.ModelSerializer):
     """Serializer for Comment model"""
@@ -69,7 +116,7 @@ class PostListSerializer(serializers.ModelSerializer):
                   'comment_count', 'like_count', 'is_liked']
         read_only_fields = ['id', 'created_at', 'author']
 
-    def get_is_liked(self, obj):
+    def get_is_liked(self, obj) -> bool:
         """Check if the current user has liked this post"""
         request = self.context.get('request')
         if request and request.user.is_authenticated:

@@ -9,24 +9,25 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
 
-  # backend:
-  #   build: ./backend
-  #   container_name: SFbackend
-  #   command: python manage.py runserver 0.0.0.0:8000
-  #   environment:
-  #     - DEBUG=1
-  #     - DATABASE_URL=postgres://postgres:postgres@db:5432/SecureForum
-  #   ports:
-  #     - "8000:8000"
-  #   depends_on:
-  #     - db
-  #   develop:
-  #     watch:
-  #       - path: ./backend/requirements.txt
-  #         action: rebuild
-  #       - path: ./backend
-  #         target: /app
-  #         action: sync
+  backend:
+    build: ./backend
+    container_name: SFbackend
+    environment:
+      # - APP_DEBUG=1
+      # - APP_SECRET_KEY=
+      - APP_ALLOWED_HOSTS=*
+      # - DATABASE_URL=postgres://postgres:postgres@db:5432/SecureForum
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    develop:
+      watch:
+        - path: ./backend/requirements.txt
+          action: rebuild
+        - path: ./backend
+          target: /app
+          action: sync
 
   frontend-dev:
     build:

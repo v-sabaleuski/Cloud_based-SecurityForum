@@ -8,6 +8,7 @@ app_name = 'forum'
 router = DefaultRouter()
 router.register(r'posts', views.PostViewSet, basename='post')
 router.register(r'comments', views.CommentViewSet, basename='comment')
+router.register(r'profiles', views.UserProfileViewSet, basename='user')
 
 # The API URLs are now determined automatically by the router
 urlpatterns = [
