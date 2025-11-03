@@ -58,6 +58,8 @@ const MobileNav = () => {
   const [bottomNavValue, setBottomNavValue] = useState(0);
   const [anchorEl, setAnchorEl] = useState(null);
 
+  const isOnHomePage = location.pathname === '/';
+
   // Sync search value with URL query param
   useEffect(() => {
     setSearchValue(searchParams.q || '');
@@ -109,6 +111,10 @@ const MobileNav = () => {
     }
   };
 
+  const handleCreatePost = () => {
+    navigate({ to: '/create' });
+  };
+
   return (
     <>
       {/* Mobile Header Controls */}
@@ -156,13 +162,7 @@ const MobileNav = () => {
         showLabels
       >
         {[
-          <NavAction
-            key="home"
-            label="Home"
-            icon={<MaterialSymbol>home</MaterialSymbol>}
-            component={Link}
-            to="/"
-          />,
+          // First button: Notifications
           ...(isLoggedIn
             ? [
                 <NavAction
@@ -170,6 +170,30 @@ const MobileNav = () => {
                   label="Notifications"
                   icon={<MaterialSymbol>notifications</MaterialSymbol>}
                 />,
+              ]
+            : []),
+
+          // Second button: Create Post (when on home) OR Home (when not on home)
+          isOnHomePage ? (
+            <NavAction
+              key="create"
+              label="Create"
+              icon={<MaterialSymbol>add_circle</MaterialSymbol>}
+              onClick={handleCreatePost}
+            />
+          ) : (
+            <NavAction
+              key="home"
+              label="Home"
+              icon={<MaterialSymbol>home</MaterialSymbol>}
+              component={Link}
+              to="/"
+            />
+          ),
+
+          // Third button: Profile (when logged in) OR Login (when not logged in)
+          ...(isLoggedIn
+            ? [
                 <NavAction
                   key="profile"
                   label="Profile"

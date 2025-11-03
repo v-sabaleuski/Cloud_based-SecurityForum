@@ -1,7 +1,7 @@
 import { useState, useContext, useEffect } from 'react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { styled } from '@mui/material/styles';
-import { Button, InputAdornment, IconButton, Tooltip } from '@mui/material';
+import { Button, InputAdornment, IconButton, Tooltip, SpeedDial, SpeedDialAction } from '@mui/material';
 import MaterialSymbol from '../MaterialSymbol';
 import Identicon from '../Identicon';
 import SearchField from '../SearchField';
@@ -41,6 +41,7 @@ const DesktopNav = () => {
   const [searchValue, setSearchValue] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
+  const [speedDialOpen, setSpeedDialOpen] = useState(false);
 
   // Sync search value with URL query param
   useEffect(() => {
@@ -71,6 +72,10 @@ const DesktopNav = () => {
 
   const handleUserMenuClose = () => {
     setAnchorEl(null);
+  };
+
+  const handleCreatePost = () => {
+    navigate({ to: '/create' });
   };
 
   return (
@@ -135,6 +140,22 @@ const DesktopNav = () => {
           </LoginButton>
         )}
       </NavContainer>
+
+      {/* Speed Dial for Create Post - Desktop only */}
+      <SpeedDial
+        ariaLabel="Create post"
+        sx={{
+          position: 'fixed',
+          bottom: 16,
+          right: 16,
+          display: { xs: 'none', sm: 'flex' },
+        }}
+        icon={<MaterialSymbol>add</MaterialSymbol>}
+        open={speedDialOpen}
+        onOpen={() => setSpeedDialOpen(true)}
+        onClose={() => setSpeedDialOpen(false)}
+        onClick={handleCreatePost}
+      />
     </>
   );
 };

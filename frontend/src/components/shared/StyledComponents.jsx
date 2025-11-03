@@ -1,5 +1,5 @@
 import { styled } from '@mui/material/styles';
-import { Box, Typography, Paper } from '@mui/material';
+import { Box, Typography, Paper, Container, IconButton } from '@mui/material';
 
 /**
  * Generic flex row container with gap
@@ -50,4 +50,19 @@ export const BorderedPaper = styled(Paper)(({ theme }) => ({
 export const MetaRow = styled(FlexRow)(({ theme }) => ({
   color: theme.palette.text.secondary,
   fontSize: '0.875rem',
+}));
+
+/**
+ * Page container with consistent vertical padding
+ */
+export const PageContainer = styled(Container)(({ theme }) => ({
+  paddingTop: theme.spacing(3),
+  paddingBottom: theme.spacing(3),
+}));
+
+/**
+  * Back button with bottom margin
+  */
+export const BackButton = styled(IconButton)(({ theme }) => ({
+  marginBottom: theme.spacing(2),
 }));
