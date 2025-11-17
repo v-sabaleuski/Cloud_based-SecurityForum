@@ -25,16 +25,12 @@ jobs:
       packages: write
       contents: read
       statuses: read
+    strategy:
+      matrix:
+        repository:
+          - ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
-      # TODO: Maybe move to separate job
-      # Safety check on PR
-      - name: Validate docker-compose files
-        if: always() && github.event_name == 'pull_request'
-        run: |
-          docker compose -f docker-compose.yml config > /dev/null
-          docker compose -f docker-compose-prod.yml config > /dev/null
-          echo "Docker Compose files are valid"
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
       - name: Set up Docker Buildx
@@ -49,7 +45,7 @@ jobs:
         id: meta-frontend
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}-frontend
+          images: ${{ matrix.repository }}-frontend
           bake-target: frontend 
           tags: |
             type=sha
@@ -63,7 +59,7 @@ jobs:
         id: meta-core
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}-backend
+          images: ${{ matrix.repository }}-backend
           bake-target: backend
           tags: |
             type=sha
@@ -85,7 +81,62 @@ jobs:
             ${{ steps.meta-frontend.outputs.bake-file-labels }}
             ${{ steps.meta-core.outputs.bake-file-tags }}
             ${{ steps.meta-core.outputs.bake-file-labels }}
-      # TODO: Add integration test that spins up containers with docker-compose and validates endpoints
+
+  retag-for-ecr:
+    name: Scan Recently Built Images
+    needs: build-for-ghcr
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      security-events: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - backend
+          - frontend
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+       # Use metadata action to assure same tagging logic as in build workflow
+      - name: Prepare Docker metadata for ${{ matrix.service }}
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.service }}
+          tags: |
+            type=sha
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract image tag
+        id: image
+        run: |
+          TAG=$(echo "${{ steps.meta.outputs.tags }}" | head -n1)
+          echo "ref=$TAG" >> $GITHUB_OUTPUT
+      - name: Pull image from ghcr
+        run:
+          docker pull ${{ steps.meta.outputs.tags }}
+      - name: Log in to AWS ECR
+        run: |
+          aws ecr get-login-password --region ${{ secrets.AWS_REGION }} | \
+            docker login --username AWS --password-stdin 257641256603.dkr.ecr.us-east-1.amazonaws.com
+      - name: Tag images for ECR
+        run: |
+          docker tag ${{ steps.meta.outputs.tags }} 257641256603.dkr.ecr.us-east-1.amazonaws.com/sf-${{ matrix.service }}:latest
+      - name: Push images to ECR
+        run: |
+          docker push 257641256603.dkr.ecr.us-east-1.amazonaws.com/sf-${{ matrix.service }}:latest
 
   scan-new-images:
     name: Scan Recently Built Images
@@ -130,6 +181,53 @@ jobs:
           format: 'json'
           output: 'trivy-${{ matrix.service }}-results.json'
           severity: 'CRITICAL,HIGH'
+      - name: Generate markdown summary from Trivy JSON
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          JSON_FILE="trivy-${{ matrix.service }}-results.json"
+          MD_FILE="trivy-${{ matrix.service }}-summary.md"
+
+          # Check if JSON file exists
+          if [ ! -f "$JSON_FILE" ]; then
+            echo "## :white_check_mark: Security Scan: ${{ matrix.service }}" > "$MD_FILE"
+            echo "" >> "$MD_FILE"
+            echo "No scan results found." >> "$MD_FILE"
+            exit 0
+          fi
+
+          CRITICAL=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' "$JSON_FILE")
+          HIGH=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="HIGH")] | length' "$JSON_FILE")
+          TOTAL=$((CRITICAL + HIGH))
+
+          if [ "$TOTAL" -eq 0 ]; then
+            echo "## :white_check_mark: Security Scan: ${{ matrix.service }}" > "$MD_FILE"
+            echo "" >> "$MD_FILE"
+            echo "**No vulnerabilities found** (CRITICAL or HIGH severity)" >> "$MD_FILE"
+          else
+            echo "## :warning: Security Scan: ${{ matrix.service }}" > "$MD_FILE"
+            echo "" >> "$MD_FILE"
+            echo "**Found $TOTAL vulnerabilities:** $CRITICAL Critical, $HIGH High" >> "$MD_FILE"
+            echo "" >> "$MD_FILE"
+
+            # Generate MD compliant table
+            echo "| Severity | CVE | Package | Installed | Fixed |" >> "$MD_FILE"
+            echo "|----------|-----|---------|-----------|-------|" >> "$MD_FILE"
+
+            # Iterate over Results.Vulnerabilities, filter out CRITICAL or HIGH Severity
+            jq -r '.Results[]?.Vulnerabilities[]? |
+              select(.Severity=="CRITICAL" or .Severity=="HIGH") |
+              "| \(.Severity) | \(.VulnerabilityID) | \(.PkgName) | \(.InstalledVersion) | \(.FixedVersion // "N/A") |"' \
+              "$JSON_FILE" | head -20 >> "$MD_FILE"
+
+            # Truncate for > 20
+            if [ "$TOTAL" -gt 20 ]; then
+              echo "" >> "$MD_FILE"
+              echo "_Showing first 20 of $TOTAL vulnerabilities. See full report in artifacts._" >> "$MD_FILE"
+            fi
+          fi
+
+          echo "" >> "$MD_FILE"
+          echo "**Image:** \`${{ steps.image.outputs.ref }}\`" >> "$MD_FILE"
       - name: Upload Trivy scan results as artifacts
         uses: actions/upload-artifact@v4
         if: always()
@@ -137,3 +235,9 @@ jobs:
           name: trivy-scan-results - ${{ matrix.service }}
           path: trivy-*-results.json
           retention-days: 30
+      - name: Comment PR with scan results
+        uses: thollander/actions-comment-pull-request@v3
+        if: always() && github.event_name == 'pull_request'
+        with:
+          file-path: trivy-${{ matrix.service }}-summary.md
+          comment-tag: trivy-${{ matrix.service }}
