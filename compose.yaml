@@ -16,7 +16,8 @@ services:
       - APP_DEBUG=1
       # - APP_SECRET_KEY=
       # - APP_ALLOWED_HOSTS=*
-      # - DATABASE_URL=postgres://postgres:postgres@db:5432/SecureForum
+      - DATABASE_ENGINE=postgres
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/SecureForum
     ports:
       - "8000:8000"
     depends_on:
@@ -35,9 +36,12 @@ services:
       context: ./frontend
       target: build
     container_name: SFfrontend
+    environment:
+      - VITE_API_URL=http://localhost:8000
     ports:
       # Forward dev env 
       - "5173:5173"
+      # - "80:80"
     develop:
       watch:
         - path: ./frontend/package.json

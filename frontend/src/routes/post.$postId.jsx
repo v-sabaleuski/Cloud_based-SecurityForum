@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from '@tanstack/react-router';
 import { styled } from '@mui/material/styles';
 import {
@@ -11,19 +11,21 @@ import {
   Divider,
   TextField,
   Button,
+  CircularProgress,
+  Alert,
 } from '@mui/material';
 import MaterialSymbol from '../components/MaterialSymbol';
 import RoleBadge from '../components/RoleBadge';
 import Identicon from '../components/Identicon';
 import MarkdownContent from '../components/MarkdownContent';
 import { formatDate } from '../utils/dateUtils';
-import { filterAndSortByDate } from '../utils/dataUtils';
 import { FlexRow, MetaRow, BorderedPaper } from '../components/shared/StyledComponents';
-import postsData from '../mock/posts.json';
-import commentsData from '../mock/comments.json';
 import { ThreadHeader, ThreadTitle } from '../components/Thread';
 import { PageContainer, BackButton } from '../components/shared/StyledComponents';
 import { TimelineContainer, TimelineItem, TimelineIcon } from '../components/Timeline';
+import { useApi } from '../hooks/useApi';
+import { useAuth } from '../context/AuthContext';
+import { postsApi, commentsApi, publicFetch } from '../services/api';
 
 const CommentBubble = styled(BorderedPaper)(({ theme }) => ({
   padding: theme.spacing(2),
@@ -64,24 +66,6 @@ const ReplyBox = styled(Box)(({ theme }) => ({
 const NewCommentSection = styled(Box)(({ theme }) => ({
   marginTop: theme.spacing(2),
 }));
-
-const getPostComments = (postId) => {
-  return filterAndSortByDate(
-    commentsData.comments,
-    { postId: postId, parentCommentId: null },
-    'createdAt',
-    'asc'
-  );
-};
-
-const getCommentReplies = (commentId) => {
-  return filterAndSortByDate(
-    commentsData.comments,
-    { parentCommentId: commentId },
-    'createdAt',
-    'asc'
-  );
-};
 
 const TimelineComment = ({ comment, originalPost, onReply, isReply = false }) => {
   const [showReply, setShowReply] = useState(false);
@@ -167,32 +151,155 @@ const TimelineComment = ({ comment, originalPost, onReply, isReply = false }) =>
 const PostDetails = () => {
   const { postId } = useParams({ strict: false });
   const navigate = useNavigate();
+  const { apiCall } = useApi();
+  const { isLoggedIn, currentUser } = useAuth();
 
-  const post = useMemo(() => {
-    return postsData.posts.find(p => p.id === parseInt(postId));
-  }, [postId]);
-
-  const allComments = useMemo(() => {
-    const postIdNum = parseInt(postId);
-    const topLevelComments = getPostComments(postIdNum);
-
-    // Flatten the comment tree into chronological timeline
-    const timeline = [];
-    topLevelComments.forEach(comment => {
-      timeline.push({ ...comment, isReply: false });
-      const replies = getCommentReplies(comment.id);
-      replies.forEach(reply => {
-        timeline.push({ ...reply, isReply: true });
-      });
-    });
-
-    return timeline;
-  }, [postId]);
-
-  const [comments, setComments] = useState(allComments);
+  const [post, setPost] = useState(null);
+  const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  // If post not found, show error
+  const transformComment = (comment) => ({
+    id: comment.id,
+    authorName: comment.author?.username || 'Unknown',
+    authorAvatar: comment.author?.avatar_url || null,
+    authorRole: comment.author?.role || 'user',
+    content: comment.body,
+    createdAt: comment.created_at,
+  });
+
+  useEffect(() => {
+    const loadPostData = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        let postData;
+        if (isLoggedIn) {
+          postData = await postsApi.getById(apiCall, postId);
+        } else {
+          postData = await publicFetch(`/api/v1/posts/${postId}/`);
+        }
+
+        const transformedPost = {
+          id: postData.id,
+          title: postData.title,
+          content: postData.body,
+          authorName: postData.author?.username || 'Unknown',
+          authorAvatar: postData.author?.avatar_url || null,
+          authorRole: postData.author?.role || 'user',
+          createdAt: postData.created_at,
+          isPinned: postData.is_pinned || false,
+        };
+
+        setPost(transformedPost);
+
+        let commentsData;
+        if (isLoggedIn) {
+          commentsData = await postsApi.getComments(apiCall, postId);
+        } else {
+          commentsData = await publicFetch(`/api/v1/posts/${postId}/comments/`);
+        }
+
+        const transformedComments = commentsData.map(transformComment);
+        setComments(transformedComments);
+
+      } catch (err) {
+        console.error('Failed to load post:', err);
+        if (err.message.includes('404')) {
+          setError('Post not found');
+        } else {
+          setError(err.message || 'Failed to load post. Please try again.');
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadPostData();
+  }, [postId, apiCall, isLoggedIn]);
+
+  const handleCommentSubmit = async () => {
+    if (!isLoggedIn) {
+      navigate({ to: '/login', search: { redirect: `/post/${postId}` } });
+      return;
+    }
+
+    if (!newComment.trim()) return;
+
+    try {
+      setSubmitting(true);
+      setError(null);
+
+      const commentData = {
+        body: newComment.trim(),
+      };
+
+      const createdComment = await postsApi.addComment(apiCall, postId, commentData);
+
+      const transformedComment = transformComment(createdComment);
+      setComments([...comments, transformedComment]);
+      setNewComment('');
+
+    } catch (err) {
+      console.error('Failed to submit comment:', err);
+      setError(err.message || 'Failed to post comment. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleReply = async (commentId, replyText) => {
+    if (!isLoggedIn) {
+      navigate({ to: '/login', search: { redirect: `/post/${postId}` } });
+      return;
+    }
+
+    if (!replyText.trim()) return;
+
+    try {
+      setError(null);
+
+      const commentData = {
+        body: replyText.trim(),
+      };
+
+      const createdComment = await postsApi.addComment(apiCall, postId, commentData);
+
+      const transformedComment = transformComment(createdComment);
+      setComments([...comments, transformedComment]);
+
+    } catch (err) {
+      console.error('Failed to submit reply:', err);
+      setError(err.message || 'Failed to post reply. Please try again.');
+    }
+  };
+
+  if (loading) {
+    return (
+      <PageContainer maxWidth="md">
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+          <CircularProgress />
+        </Box>
+      </PageContainer>
+    );
+  }
+
+  if (error && !post) {
+    return (
+      <PageContainer maxWidth="md">
+        <BackButton onClick={() => navigate({ to: '/' })}>
+          <MaterialSymbol>arrow_back</MaterialSymbol>
+        </BackButton>
+        <Alert severity="error" sx={{ mt: 2 }}>
+          {error}
+        </Alert>
+      </PageContainer>
+    );
+  }
+
   if (!post) {
     return (
       <PageContainer maxWidth="md">
@@ -204,40 +311,23 @@ const PostDetails = () => {
     );
   }
 
-  const handleCommentSubmit = () => {
-    if (newComment.trim()) {
-      const newCommentObj = {
-        id: `c${comments.length + 1}`,
-        author: 'CurrentUser', // Replace with actual user
-        authorAvatar: null,
-        authorRole: 'user',
-        content: newComment,
-        date: new Date().toISOString(),
-      };
-      setComments([...comments, newCommentObj]);
-      setNewComment('');
-    }
-  };
-
-  const handleReply = (commentId, replyText) => {
-    // In a real app, this would make an API call
-    const newReply = {
-      id: `r${Date.now()}`,
-      author: 'CurrentUser',
-      authorAvatar: null,
-      authorRole: 'user',
-      content: replyText,
-      date: new Date().toISOString(),
-    };
-    setComments([...comments, newReply]);
-  };
-
   return (
     <PageContainer maxWidth="md">
       {/* Back Button */}
       <BackButton onClick={() => navigate({ to: '/' })}>
         <MaterialSymbol>arrow_back</MaterialSymbol>
       </BackButton>
+
+      {/* Error Alert */}
+      {error && (
+        <Alert
+          severity="error"
+          onClose={() => setError(null)}
+          sx={{ mb: 2 }}
+        >
+          {error}
+        </Alert>
+      )}
 
       {/* Thread Header */}
       <ThreadHeader>
@@ -293,7 +383,7 @@ const PostDetails = () => {
             comment={comment}
             originalPost={post}
             onReply={handleReply}
-            isReply={comment.isReply}
+            isReply={false}
           />
         ))}
 
@@ -307,23 +397,35 @@ const PostDetails = () => {
             <Typography variant="body2" fontWeight={600} gutterBottom>
               Add a comment
             </Typography>
+            {!isLoggedIn && (
+              <Alert severity="info" sx={{ mb: 2 }}>
+                You must be logged in to comment.{' '}
+                <Button
+                  size="small"
+                  onClick={() => navigate({ to: '/login', search: { redirect: `/post/${postId}` } })}
+                >
+                  Log in
+                </Button>
+              </Alert>
+            )}
             <TextField
-              placeholder="Write a comment..."
+              placeholder={isLoggedIn ? "Write a comment..." : "Log in to comment..."}
               multiline
               rows={4}
               fullWidth
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}
+              disabled={!isLoggedIn || submitting}
               sx={{ mb: 1 }}
             />
             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
               <Button
                 variant="contained"
                 onClick={handleCommentSubmit}
-                disabled={!newComment.trim()}
-                startIcon={<MaterialSymbol>send</MaterialSymbol>}
+                disabled={!isLoggedIn || !newComment.trim() || submitting}
+                startIcon={submitting ? <CircularProgress size={16} /> : <MaterialSymbol>send</MaterialSymbol>}
               >
-                Comment
+                {submitting ? 'Posting...' : 'Comment'}
               </Button>
             </Box>
           </NewCommentSection>

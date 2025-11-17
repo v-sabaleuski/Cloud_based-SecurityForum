@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Box, CircularProgress, Typography } from '@mui/material';
 import Post from './Post';
-
 /**
  * Reusable PostList component with infinite scroll
  * @param {Function} fetchPosts - Async function (page, searchQuery) => Promise<{ posts, hasMore }>

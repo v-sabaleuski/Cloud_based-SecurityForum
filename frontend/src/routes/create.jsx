@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import {
   Container,
@@ -9,6 +9,8 @@ import {
   Box,
   IconButton,
   InputBase,
+  CircularProgress,
+  Alert,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import MaterialSymbol from '../components/MaterialSymbol';
@@ -16,6 +18,8 @@ import Identicon from '../components/Identicon';
 import RoleBadge from '../components/RoleBadge';
 import MarkdownContent from '../components/MarkdownContent';
 import { useAuth } from '../context/AuthContext';
+import { useApi } from '../hooks/useApi';
+import { postsApi } from '../services/api';
 import { FlexRow, BorderedPaper } from '../components/shared/StyledComponents';
 import { ThreadHeader, ThreadTitle } from '../components/Thread';
 import { PageContainer, BackButton } from '../components/shared/StyledComponents';
@@ -62,21 +66,57 @@ const PreviewBubble = styled(BorderedPaper)(({ theme }) => ({
 
 const CreatePost = () => {
   const navigate = useNavigate();
-  const { currentUser } = useAuth();
+  const { currentUser, isLoggedIn } = useAuth();
+  const { apiCall } = useApi();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [showPreview, setShowPreview] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
 
-  const handleSubmit = () => {
-    // TODO: Implement actual post creation API call
-    console.log('Creating post:', { title, content });
-    // Navigate back to home after creation
-    navigate({ to: '/' });
+  /**
+   * Redirect to login if not authenticated
+   */
+  useEffect(() => {
+    if (!isLoggedIn) {
+      navigate({ to: '/login', search: { redirect: '/create' } });
+    }
+  }, [isLoggedIn, navigate]);
+
+  const handleSubmit = async () => {
+    if (!title.trim() || !content.trim()) {
+      setError('Title and content are required');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setError(null);
+
+      const postData = {
+        title: title.trim(),
+        body: content.trim(),
+      };
+
+      const createdPost = await postsApi.create(apiCall, postData);
+
+      // Navigate to the newly created post
+      navigate({ to: `/post/${createdPost.id}` });
+
+    } catch (err) {
+      console.error('Failed to create post:', err);
+      setError(err.message || 'Failed to create post. Please try again.');
+      setSubmitting(false);
+    }
   };
 
   const handleCancel = () => {
     navigate({ to: '/' });
   };
+
+  if (!isLoggedIn) {
+    return null;
+  }
 
   return (
     <PageContainer maxWidth="md">
@@ -84,6 +124,17 @@ const CreatePost = () => {
       <BackButton onClick={handleCancel}>
         <MaterialSymbol>arrow_back</MaterialSymbol>
       </BackButton>
+
+      {/* Error Alert */}
+      {error && (
+        <Alert
+          severity="error"
+          onClose={() => setError(null)}
+          sx={{ mb: 2 }}
+        >
+          {error}
+        </Alert>
+      )}
 
       {/* Thread Header */}
       <ThreadHeader>
@@ -95,6 +146,7 @@ const CreatePost = () => {
             placeholder="Post title..."
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            disabled={submitting}
             autoFocus
           />
         </ThreadTitle>
@@ -134,27 +186,29 @@ const CreatePost = () => {
               minRows={8}
               value={content}
               onChange={(e) => setContent(e.target.value)}
+              disabled={submitting}
             />
 
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 2 }}>
               <Button
                 size="small"
                 onClick={() => setShowPreview(!showPreview)}
+                disabled={submitting}
                 startIcon={<MaterialSymbol>{showPreview ? 'visibility_off' : 'visibility'}</MaterialSymbol>}
               >
                 {showPreview ? 'Hide' : 'Show'} Preview
               </Button>
               <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button onClick={handleCancel} color="inherit">
+                <Button onClick={handleCancel} color="inherit" disabled={submitting}>
                   Cancel
                 </Button>
                 <Button
                   variant="contained"
-                  disabled={!title.trim() || !content.trim()}
+                  disabled={!title.trim() || !content.trim() || submitting}
                   onClick={handleSubmit}
-                  startIcon={<MaterialSymbol>send</MaterialSymbol>}
+                  startIcon={submitting ? <CircularProgress size={16} /> : <MaterialSymbol>send</MaterialSymbol>}
                 >
-                  Publish
+                  {submitting ? 'Publishing...' : 'Publish'}
                 </Button>
               </Box>
             </Box>
