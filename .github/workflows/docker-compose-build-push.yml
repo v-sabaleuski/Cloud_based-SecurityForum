@@ -85,6 +85,7 @@ jobs:
   retag-for-ecr:
     name: Scan Recently Built Images
     needs: build-for-ghcr
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -137,6 +138,30 @@ jobs:
       - name: Push images to ECR
         run: |
           docker push 257641256603.dkr.ecr.us-east-1.amazonaws.com/sf-${{ matrix.service }}:latest
+  
+  redeploy-ecs:
+    name: Redeploy ECS containers
+    needs: retag-for-ecr
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      security-events: write
+      pull-requests: write
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      - name: Redeploy AWS ECS containers
+        run: |  
+          aws ecs update-service \
+            --cluster secure-forum-cluster \
+            --service secure-forum-service-a7pxr7i8 \
+            --force-new-deployment
 
   scan-new-images:
     name: Scan Recently Built Images
