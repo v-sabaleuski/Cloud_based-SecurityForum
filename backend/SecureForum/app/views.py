@@ -14,6 +14,11 @@ from .serializers import (
     LikeSerializer,
     UserProfileSerializer
 )
+from .permissions import (
+    IsAuthenticatedOrReadOnly,
+    IsOwnerOrReadOnly,
+    IsAuthenticatedForProfileActions
+)
 
 
 class PostViewSet(viewsets.ModelViewSet):
@@ -21,12 +26,17 @@ class PostViewSet(viewsets.ModelViewSet):
     ViewSet for managing posts.
     Provides CRUD operations and custom actions for likes and comments.
     Pinned posts appear first in the list.
+
+    Permissions:
+    - GET/HEAD/OPTIONS: Public (no authentication required)
+    - POST/PUT/PATCH/DELETE: Authenticated users only
+    - Update/Delete: Only post authors
     """
     queryset = Post.objects.select_related('author').prefetch_related(
         'comments__author', 'likes__user'
     ).all()
     authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
 
     def get_serializer_class(self):
         """Use lightweight serializer for list view"""
@@ -74,36 +84,37 @@ class PostViewSet(viewsets.ModelViewSet):
             'like_count': post.likes.count()
         })
 
-    @action(detail=True, methods=['post'], url_path='comments')
-    def add_comment(self, request, pk=None):
-        """
-        Add a comment to a post.
-        POST /api/posts/{id}/comments/
-        Body: {"body": "comment text"}
-        """
+    @action(detail=True, methods=['get', 'post'], url_path='comments')
+    def comments(self, request, pk=None):
         post = self.get_object()
-        
+
+        if request.method == 'GET':
+            comments = post.comments.all()
+            serializer = CommentSerializer(comments, many=True, context={'request': request})
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
         if post.is_locked:
             raise PermissionDenied('Cannot comment on a locked post')
 
         serializer = CommentSerializer(data=request.data, context={'request': request})
-
-        if serializer.is_valid():
-            serializer.save(author=request.user, post=post)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
+        serializer.is_valid(raise_exception=True)
+        serializer.save(author=request.user, post=post)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 class CommentViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing comments.
     Provides CRUD operations for comments.
+
+    Permissions:
+    - GET/HEAD/OPTIONS: Public (no authentication required)
+    - POST/PUT/PATCH/DELETE: Authenticated users only
+    - Update/Delete: Only comment authors
     """
     queryset = Comment.objects.select_related('author', 'post').all()
     serializer_class = CommentSerializer
     authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
 
     def perform_create(self, serializer):
         """Set the author to the current user when creating a comment"""
@@ -145,13 +156,18 @@ class CommentViewSet(viewsets.ModelViewSet):
 class UserProfileViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing user profiles.
-    Users can only update their own profile.
+
+    Permissions:
+    - GET/HEAD/OPTIONS: Public (no authentication required)
+    - POST/PUT/PATCH/DELETE: Authenticated users only
+    - Update/Delete: Only profile owners
+    - /me endpoint: Always requires authentication
     """
     queryset = UserProfile.objects.select_related('user').all()
     serializer_class = UserProfileSerializer
     authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
-    
+    permission_classes = [IsAuthenticatedForProfileActions]
+
     def perform_create(self, serializer):
         """Prevent creating multiple profiles"""
         if UserProfile.objects.filter(user=self.request.user).exists():
@@ -160,16 +176,19 @@ class UserProfileViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
         serializer.save(user=self.request.user)
-    
+
     def perform_update(self, serializer):
         """Only allow users to update their own profile"""
         if serializer.instance.user != self.request.user:
             raise PermissionDenied('You can only edit your own profile')
         serializer.save()
-    
-    @action(detail=False, methods=['get'])
+
+    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
     def me(self, request):
-        """Get current user's profile"""
+        """
+        Get current user's profile.
+        This endpoint always requires authentication.
+        """
         profile = get_object_or_404(UserProfile, user=request.user)
         serializer = self.get_serializer(profile)
         return Response(serializer.data)

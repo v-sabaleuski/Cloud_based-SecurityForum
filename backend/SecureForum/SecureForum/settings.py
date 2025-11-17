@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 from os import environ
+from urllib.parse import urlparse
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -39,12 +40,14 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'drf_spectacular',
     'app',
+    'corsheaders',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
 ]
 
 ROOT_URLCONF = 'SecureForum.urls'
@@ -68,6 +71,28 @@ WSGI_APPLICATION = 'SecureForum.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
+
+DATABASE_URL = environ.get('DATABASE_URL', BASE_DIR / 'db.sqlite3')
+db_from_env = urlparse(DATABASE_URL)
+DATABASE_ENGINES = {
+        'postgres': 'django.db.backends.postgresql',
+        'sqlitee3': 'django.db.backends.sqlite3',
+        }
+DATABASE_ENGINE = DATABASE_ENGINES.get(db_from_env.scheme, 'django.db.backends.sqlite3')
+
+
+DATABASES = {
+    'default': {
+        'ENGINE': DATABASE_ENGINE,
+        'NAME': db_from_env.path[1:],  # Remove leading '/'
+        'USER': db_from_env.username,
+        'PASSWORD': db_from_env.password,
+        'HOST': db_from_env.hostname,
+        'PORT': db_from_env.port or 5432,
+        'CONN_MAX_AGE': 600,  # Connection pooling
+        'CONN_HEALTH_CHECKS': True,
+    }
+}
 
 DATABASES = {
     'default': {
@@ -96,6 +121,18 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'static'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# WARNING: This allows any website to make requests to your API
+CORS_ALLOW_ALL_ORIGINS = True
+
+# If you want to allow credentials (cookies, authorization headers) with CORS
+CORS_ALLOW_CREDENTIALS = True
+
+# Allow all headers
+CORS_ALLOW_HEADERS = ['*']
+
+# Allow all methods
+CORS_ALLOW_METHODS = ['*']
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
