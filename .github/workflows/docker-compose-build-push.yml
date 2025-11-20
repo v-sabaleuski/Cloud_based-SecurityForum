@@ -83,7 +83,7 @@ jobs:
             ${{ steps.meta-core.outputs.bake-file-labels }}
 
   retag-for-ecr:
-    name: Scan Recently Built Images
+    name: Tag and push for AWS ECR
     needs: build-for-ghcr
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -131,13 +131,13 @@ jobs:
       - name: Log in to AWS ECR
         run: |
           aws ecr get-login-password --region ${{ secrets.AWS_REGION }} | \
-            docker login --username AWS --password-stdin 257641256603.dkr.ecr.us-east-1.amazonaws.com
+            docker login --username AWS --password-stdin 257641256603.dkr.ecr.eu-north-1.amazonaws.com/
       - name: Tag images for ECR
         run: |
-          docker tag ${{ steps.meta.outputs.tags }} 257641256603.dkr.ecr.us-east-1.amazonaws.com/sf-${{ matrix.service }}:latest
+          docker tag ${{ steps.meta.outputs.tags }} 257641256603.dkr.ecr.eu-north-1.amazonaws.com/sf-${{ matrix.service }}:latest
       - name: Push images to ECR
         run: |
-          docker push 257641256603.dkr.ecr.us-east-1.amazonaws.com/sf-${{ matrix.service }}:latest
+          docker push 257641256603.dkr.ecr.eu-north-1.amazonaws.com/sf-${{ matrix.service }}:latest
   
   redeploy-ecs:
     name: Redeploy ECS containers
@@ -160,7 +160,7 @@ jobs:
         run: |  
           aws ecs update-service \
             --cluster secure-forum-cluster \
-            --service secure-forum-service-a7pxr7i8 \
+            --service secure-forum-service-q0a8yavg \
             --force-new-deployment
 
   scan-new-images:
