@@ -54,9 +54,9 @@ jobs:
           output: 'trivy-${{ matrix.service }}-latest-results.json'
           severity: 'CRITICAL,HIGH'
       - name: Generate markdown summary from Trivy JSON
-        if: always() && github.event_name == 'pull_request'
+        if: always()
         run: |
-          JSON_FILE="trivy-${{ matrix.service }}-results.json"
+          JSON_FILE="trivy-${{ matrix.service }}-latest-results.json"
           MD_FILE="trivy-${{ matrix.service }}-summary.md"
 
           # Check if JSON file exists
@@ -100,11 +100,11 @@ jobs:
 
           echo "" >> "$MD_FILE"
           echo "**Image:** \`${{ steps.image.outputs.ref }}\`" >> "$MD_FILE"
-          echo "$MD_FILE" > $GITHUB_STEP_SUMMARY
+          cat "$MD_FILE" >> $GITHUB_STEP_SUMMARY
       - name: Upload Trivy scan results as artifacts
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: trivy-scan-results - ${{ matrix.service }}
-          path: trivy-*-results.json
+          path: trivy-*-latest-results.json
           retention-days: 30
