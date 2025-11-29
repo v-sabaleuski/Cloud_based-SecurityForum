@@ -48,6 +48,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'corsheaders.middleware.CorsMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware'
 ]
 
 ROOT_URLCONF = 'SecureForum.urls'
@@ -123,8 +124,22 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 # WARNING: This allows any website to make requests to your API
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOWED_ORIGINS = ["https://secforum.space",       
+    "http://localhost:3000",        # React / Next.js
+    "http://localhost:8000",        # Django 
 
+]
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^https://\w+\.secforum\.space$",
+]
+
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://secforum.space",
+    "https://*.secforum.space",     
+    "http://localhost:3000",
+]
 # If you want to allow credentials (cookies, authorization headers) with CORS
 CORS_ALLOW_CREDENTIALS = True
 
@@ -174,3 +189,6 @@ SIMPLE_JWT = {
     'AUTH_TOKEN_CLASSES': ('rest_framework_simplejwt.tokens.AccessToken',),
     'TOKEN_TYPE_CLAIM': 'token_type',
 }
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_BROWSER_XSS_FILTER = True
