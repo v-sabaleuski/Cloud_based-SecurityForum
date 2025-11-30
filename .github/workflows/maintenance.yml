@@ -50,12 +50,61 @@ jobs:
         uses: aquasecurity/trivy-action@0.33.1
         with:
           image-ref: ${{ steps.image.outputs.ref }}
-          format: 'sarif'
-          output: 'trivy-${{ matrix.service }}-latest-results.sarif'
+          format: 'json'
+          output: 'trivy-${{ matrix.service }}-latest-results.json'
           severity: 'CRITICAL,HIGH'
-      - name: Upload Trivy results to GitHub Security
-        uses: github/codeql-action/upload-sarif@v3
+      - name: Generate markdown summary from Trivy JSON
+        if: always()
+        run: |
+          JSON_FILE="trivy-${{ matrix.service }}-latest-results.json"
+          MD_FILE="trivy-${{ matrix.service }}-summary.md"
+
+          # Check if JSON file exists
+          if [ ! -f "$JSON_FILE" ]; then
+            echo "## :white_check_mark: Security Scan: ${{ matrix.service }}" > "$MD_FILE"
+            echo "" >> "$MD_FILE"
+            echo "No scan results found." >> "$MD_FILE"
+            exit 0
+          fi
+
+          CRITICAL=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' "$JSON_FILE")
+          HIGH=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="HIGH")] | length' "$JSON_FILE")
+          TOTAL=$((CRITICAL + HIGH))
+
+          if [ "$TOTAL" -eq 0 ]; then
+            echo "## :white_check_mark: Security Scan: ${{ matrix.service }}" > "$MD_FILE"
+            echo "" >> "$MD_FILE"
+            echo "**No vulnerabilities found** (CRITICAL or HIGH severity)" >> "$MD_FILE"
+          else
+            echo "## :warning: Security Scan: ${{ matrix.service }}" > "$MD_FILE"
+            echo "" >> "$MD_FILE"
+            echo "**Found $TOTAL vulnerabilities:** $CRITICAL Critical, $HIGH High" >> "$MD_FILE"
+            echo "" >> "$MD_FILE"
+
+            # Generate MD compliant table
+            echo "| Severity | CVE | Package | Installed | Fixed |" >> "$MD_FILE"
+            echo "|----------|-----|---------|-----------|-------|" >> "$MD_FILE"
+
+            # Iterate over Results.Vulnerabilities, filter out CRITICAL or HIGH Severity
+            jq -r '.Results[]?.Vulnerabilities[]? |
+              select(.Severity=="CRITICAL" or .Severity=="HIGH") |
+              "| \(.Severity) | \(.VulnerabilityID) | \(.PkgName) | \(.InstalledVersion) | \(.FixedVersion // "N/A") |"' \
+              "$JSON_FILE" | head -20 >> "$MD_FILE"
+
+            # Truncate for > 20
+            if [ "$TOTAL" -gt 20 ]; then
+              echo "" >> "$MD_FILE"
+              echo "_Showing first 20 of $TOTAL vulnerabilities. See full report in artifacts._" >> "$MD_FILE"
+            fi
+          fi
+
+          echo "" >> "$MD_FILE"
+          echo "**Image:** \`${{ steps.image.outputs.ref }}\`" >> "$MD_FILE"
+          cat "$MD_FILE" >> $GITHUB_STEP_SUMMARY
+      - name: Upload Trivy scan results as artifacts
+        uses: actions/upload-artifact@v4
         if: always()
         with:
-          sarif_file: 'trivy-${{ matrix.service }}-latest-results.sarif'
-          category: 'trivy-${{ matrix.service }}-latest'
+          name: trivy-scan-results - ${{ matrix.service }}
+          path: trivy-*-latest-results.json
+          retention-days: 30
