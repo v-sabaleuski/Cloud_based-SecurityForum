@@ -128,8 +128,9 @@ CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOWED_ORIGINS = ["https://secforum.space",       
     "http://localhost:3000",        # React / Next.js
     "http://localhost:8000",        # Django 
-
+    "secforum.space"                # Public domain
 ]
+
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https://\w+\.secforum\.space$",
 ]
