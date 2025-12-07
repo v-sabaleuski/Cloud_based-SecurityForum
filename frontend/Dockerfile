@@ -13,6 +13,10 @@ RUN npm run build
 # Serve static files with lightweight webserver
 FROM nginx:alpine
 
+RUN apk update && \
+    apk upgrade && \
+    rm -rf /var/cache/apk/*
+
 EXPOSE 80
 
 COPY --from=build /app/dist /usr/share/nginx/html
