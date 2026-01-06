@@ -131,13 +131,13 @@ jobs:
       - name: Log in to AWS ECR
         run: |
           aws ecr get-login-password --region ${{ secrets.AWS_REGION }} | \
-            docker login --username AWS --password-stdin 257641256603.dkr.ecr.eu-north-1.amazonaws.com/
+            docker login --username AWS --password-stdin ${{ secrets.AWS_REPOSITORY }}/
       - name: Tag images for ECR
         run: |
-          docker tag ${{ steps.meta.outputs.tags }} 257641256603.dkr.ecr.eu-north-1.amazonaws.com/sf-${{ matrix.service }}:latest
+          docker tag ${{ steps.meta.outputs.tags }} ${{ secrets.AWS_REPOSITORY }}/sf-${{ matrix.service }}:latest
       - name: Push images to ECR
         run: |
-          docker push 257641256603.dkr.ecr.eu-north-1.amazonaws.com/sf-${{ matrix.service }}:latest
+          docker push ${{ secrets.AWS_REPOSITORY }}/sf-${{ matrix.service }}:latest
   
   redeploy-ecs:
     name: Redeploy ECS containers
