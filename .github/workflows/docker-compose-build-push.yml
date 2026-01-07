@@ -159,8 +159,8 @@ jobs:
       - name: Redeploy AWS ECS containers
         run: |  
           aws ecs update-service \
-            --cluster secure-forum-cluster \
-            --service secure-forum-service-q0a8yavg \
+            --cluster secforum-cluster \
+            --service secforum-task-service-p8d45dny \
             --force-new-deployment
 
   scan-new-images:
