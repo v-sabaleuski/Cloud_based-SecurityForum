@@ -50,11 +50,10 @@ export const AuthProvider = ({ children }) => {
   const authenticatedFetch = useCallback(async (url, options = {}) => {
     let accessToken = localStorage.getItem('accessToken');
 
-    // If no token exists, attempt to refresh or logout
+    // If no token exists, attempt to refresh (refreshAccessToken handles logout)
     if (!accessToken) {
       accessToken = await refreshAccessToken();
       if (!accessToken) {
-        logout();
         throw new Error('No valid authentication token');
       }
     }
@@ -89,7 +88,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     return response;
-  }, [refreshAccessToken, logout]);
+  }, [refreshAccessToken]);
 
   useEffect(() => {
     const initAuth = async () => {
