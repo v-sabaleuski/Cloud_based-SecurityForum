@@ -60,14 +60,14 @@ class PostViewSet(viewsets.ModelViewSet):
             raise PermissionDenied('You can only delete your own posts')
         instance.delete()
 
-    @action(detail=True, methods=['post'], url_path='like')
+    @action(detail=True, methods=['post'], url_path='like', permission_classes=[IsAuthenticated])
     def toggle_like(self, request, pk=None):
         """
         Toggle like on a post.
         POST /api/posts/{id}/like/
         """
         post = self.get_object()
-        
+
         if post.is_locked:
             raise PermissionDenied('Cannot like a locked post')
 
@@ -84,7 +84,7 @@ class PostViewSet(viewsets.ModelViewSet):
             'like_count': post.likes.count()
         })
 
-    @action(detail=True, methods=['get', 'post'], url_path='comments')
+    @action(detail=True, methods=['get', 'post'], url_path='comments', permission_classes=[IsAuthenticatedOrReadOnly])
     def comments(self, request, pk=None):
         post = self.get_object()
 
@@ -132,14 +132,14 @@ class CommentViewSet(viewsets.ModelViewSet):
             raise PermissionDenied('You can only delete your own comments')
         instance.delete()
 
-    @action(detail=True, methods=['post'], url_path='like')
+    @action(detail=True, methods=['post'], url_path='like', permission_classes=[IsAuthenticated])
     def toggle_like(self, request, pk=None):
         """
-        Toggle like on a post.
-        POST /api/posts/{id}/like/
+        Toggle like on a comment.
+        POST /api/comments/{id}/like/
         """
         comment = self.get_object()
-        like, created = Like.objects.get_or_create(comment.comment, user=request.user)
+        like, created = Like.objects.get_or_create(comment=comment, user=request.user)
 
         if not created:
             like.delete()

@@ -49,7 +49,17 @@ export const AuthProvider = ({ children }) => {
   // Export to make authenticated API calls
   const authenticatedFetch = useCallback(async (url, options = {}) => {
     let accessToken = localStorage.getItem('accessToken');
-    
+
+    // If no token exists, attempt to refresh or logout
+    if (!accessToken) {
+      accessToken = await refreshAccessToken();
+      if (!accessToken) {
+        logout();
+        throw new Error('No valid authentication token');
+      }
+    }
+
+    // Check if existing token is expired
     if (accessToken && isTokenExpired(accessToken)) {
       accessToken = await refreshAccessToken();
       if (!accessToken) {
@@ -79,7 +89,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     return response;
-  }, [refreshAccessToken]);
+  }, [refreshAccessToken, logout]);
 
   useEffect(() => {
     const initAuth = async () => {
