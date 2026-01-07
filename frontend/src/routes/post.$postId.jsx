@@ -234,8 +234,6 @@ const PostDetails = () => {
       setError(null);
 
       const commentData = {
-        author_id: currentUser.id,
-        post: postId,
         body: newComment.trim(),
       };
 
